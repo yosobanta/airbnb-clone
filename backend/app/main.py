@@ -18,13 +18,30 @@ app = FastAPI(
 def auto_seed_on_startup():
     db = SessionLocal()
     try:
-        if db.query(models.Listing).count() == 0:
-            print("Auto-seeding database because 0 listings were found...")
-            seed_data(drop=False)
+        count = db.query(models.Listing).count()
+        if count == 0:
+            print("Zero listings found in DB. Auto-seeding database now...")
+            seed_data(drop=True)
+            print("Database auto-seeding completed successfully!")
     except Exception as e:
-        print(f"Auto-seed warning: {e}")
+        print(f"Auto-seed warning: {e}. Attempting forced seed...")
+        try:
+            seed_data(drop=True)
+        except Exception as err:
+            print(f"Forced seed error: {err}")
     finally:
         db.close()
+
+@app.get("/api/seed")
+def manual_seed():
+    try:
+        seed_data(drop=True)
+        return {
+            "status": "success",
+            "message": "Database successfully seeded with 28 listings, users, reviews, and bookings!"
+        }
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
 
 # Enable CORS for Next.js frontend
 app.add_middleware(
