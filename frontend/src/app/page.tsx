@@ -14,6 +14,7 @@ export default function HomePage() {
   const { filters, resetFilters, isSearchView, updateFilter, setIsSearchView } = useSearch();
   const [listings, setListings] = useState<Listing[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [showMapMobile, setShowMapMobile] = useState(false);
 
   // Scroll refs for home page section carousels
@@ -24,9 +25,16 @@ export default function HomePage() {
 
   useEffect(() => {
     setIsLoading(true);
+    setError(null);
     fetchListings(filters)
-      .then((data) => setListings(data))
-      .catch((err) => console.error(err))
+      .then((data) => {
+        setListings(data);
+        setError(null);
+      })
+      .catch((err) => {
+        console.error('Fetch listings error:', err);
+        setError(err.message || 'Failed to connect to backend server');
+      })
       .finally(() => setIsLoading(false));
   }, [filters]);
 
@@ -54,6 +62,41 @@ export default function HomePage() {
               <div className="h-4 bg-gray-200 rounded w-1/4" />
             </div>
           ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 text-center space-y-4 px-4">
+        <div className="p-4 bg-rose-50 rounded-full text-airbnb-red">
+          <SearchX className="w-10 h-10" />
+        </div>
+        <h2 className="text-xl font-bold text-airbnb-black">Unable to connect to backend server</h2>
+        <p className="text-sm text-gray-500 max-w-md">
+          {error}. If you deployed on Vercel, ensure <code className="bg-gray-100 px-1.5 py-0.5 rounded text-xs font-mono">NEXT_PUBLIC_API_URL</code> environment variable is set to your Render backend URL (e.g. <span className="font-mono text-xs text-black">https://your-backend.onrender.com/api</span>).
+        </p>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => {
+              setIsLoading(true);
+              setError(null);
+              fetchListings(filters)
+                .then((data) => setListings(data))
+                .catch((err) => setError(err.message || 'Failed to fetch'))
+                .finally(() => setIsLoading(false));
+            }}
+            className="bg-airbnb-red text-white font-bold text-xs py-3 px-6 rounded-xl hover:bg-airbnb-darkRed transition"
+          >
+            Retry Connection
+          </button>
+          <button
+            onClick={resetFilters}
+            className="bg-gray-100 text-airbnb-black font-bold text-xs py-3 px-6 rounded-xl hover:bg-gray-200 transition"
+          >
+            Clear all filters
+          </button>
         </div>
       </div>
     );
